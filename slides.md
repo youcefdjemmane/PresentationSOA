@@ -288,7 +288,9 @@ transition: fade
 # Sans état (stateless)
 
 <!--
-La question est la suivante : est-ce que le serveur doit se souvenir de vous entre deux requêtes ? .
+Deuxième contrainte : sans état, en anglais stateless.
+
+L'idée est simple : le serveur n'a pas de mémoire. Il ne se souvient pas du client entre deux requêtes.
 -->
 
 ---
@@ -319,15 +321,15 @@ If-None-Match: "livre-2-v1"
 </div>
 
 <!--
-La règle est la suivante : chaque requête contient toute l'information nécessaire. Le serveur ne garde aucune session entre deux requêtes. Lisons une requête ligne par ligne.
+Le serveur ne garde aucune session entre deux requêtes. Donc chaque requête doit contenir tout ce qu'il faut. Regardez cette requête :
 
-[click] La première ligne, l'URI et ses paramètres, dit quelle ressource ON VEUT.
+[click] La première ligne dit quelle ressource : le livre 2, en français.
 
-[click] L'en-tête Authorization dit QUI demande?, grâce à un jeton.
+[click] Authorization dit qui demande : c'est le jeton, pas une session.
 
-[click] L'en-tête Accept dit quel FORMAT on souhaite recevoir.
+[click] Accept dit quel format on veut : du JSON.
 
-[click] Et If-None-Match dit quelle version on possède déjà.
+[click] If-None-Match dit quelle version on a déjà. Le serveur a tout dans la requête. Il n'a besoin de rien retenir.
 -->
 
 ---
@@ -374,11 +376,11 @@ GET /books/3
 </div>
 
 <!--
-Voici un mauvais exemple. Le client demande trois fois « le livre suivant ». Les trois requêtes sont identiques. Alors, suivant de quoi ?.
+Un exemple. À gauche, on demande trois fois nextBook, le livre suivant. Mais suivant de quoi ? Pour répondre, le serveur doit se souvenir où on est. Ça, c'est avec état, et c'est interdit en REST.
 
-[click] Comment corriger ces trois requêtes ?
+[click] La version sans état.
 
-[click] Il suffit de mettre l'information dans la requête : le livre 1, puis le 2, puis le 3. Chaque requête se comprend toute seule. N'importe quel serveur peut répondre, même après un redémarrage.
+[click] On demande /books/1, /books/2, /books/3. Chaque requête se suffit à elle-même. C'est le client qui sait où il en est, pas le serveur.
 -->
 
 ---
@@ -404,15 +406,15 @@ clicks: 4
 </div>
 
 <!--
-Pesons maintenant le pour et le contre de cette règle.
+Comme chaque contrainte, ça a un gain et un prix.
 
-[click] Premier gain, la visibilité : un serveur comprend une requête en la lisant seule.
+[click] Visibilité : on comprend une requête en la regardant seule.
 
-[click] Deuxième gain, la fiabilité : après une panne, on renvoie simplement la requête.
+[click] Fiabilité : si un serveur tombe, un autre peut répondre, rien n'est perdu.
 
-[click] Troisième gain, la scalabilité : on ajoute des serveurs sans copier les sessions entre eux.
+[click] Scalabilité : on ajoute des serveurs facilement, sans partager de sessions.
 
-[click] Le prix : le jeton et les en-têtes sont répétés à chaque appel, donc le trafic augmente.
+[click] Le prix : on répète les mêmes données à chaque requête, par exemple le jeton. Donc plus de trafic.
 -->
 
 ---
@@ -433,27 +435,19 @@ import { demo2 } from './components/demos.js'
 <RequestFlow v-bind="demo2" />
 
 <!--
-Chacun de nos deux serveurs a sa propre mémoire. Nous allons voir ce que cela provoque.
+Maintenant la démo. On a une passerelle et deux instances, A et B. La passerelle envoie les requêtes à tour de rôle.
 
-[click] Je demande le livre suivant. Le serveur A répond avec le livre 1 et crée une session. Il note que j'en suis au premier livre.
+[click] Je demande nextBook. A répond le livre 1 et ouvre une session : il retient où on est.
 
-[click] Je redemande le livre suivant, 
-avec mon cookie. 
-La passerelle m'envoie vers B, 
-qui ne connaît pas ma session. 
-Je reçois encore le livre 1 : la session est perdue. 
+[click] Je redemande nextBook. Cette fois c'est B qui répond. Mais B ne connaît pas la session de A. Résultat : encore le livre 1. C'est le bug de l'état.
 
-[click] Voyons la bonne méthode. 
-Je demande le livre 2 : 
-A répond.
+[click] Maintenant sans état : je demande /books/2. L'URI dit quel livre, plus besoin de mémoire.
 
-[click] Je demande le livre 3 : 
-B répond. 
-Aucun problème, car la requête dit tout.
+[click] /books/3 : B répond aussi bien que A.
 
-[click] Dernier cas, mon compte bancaire. Au lieu d'une session, j'envoie un jeton dans l'en-tête Authorization. A le vérifie et répond 200.
+[click] Même chose pour un compte : /comptes/42 avec le jeton. Le jeton voyage avec la requête.
 
-[click] Même requête : B répond 200 aussi. Aucun serveur ne devait se souvenir de moi. On peut donc en ajouter autant qu'on veut. Je passe la parole à la partie 3.
+[click] A ou B, aucune différence. Il n'y a aucune session à perdre. Voilà le sans état : le serveur oublie, la requête porte tout. Je passe la parole pour la partie 3 : le cache.
 -->
 
 ---
